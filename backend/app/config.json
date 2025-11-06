@@ -1,0 +1,222 @@
+{
+  "document_types": {
+    "bank_statement": {
+      "label": "Bank Statement",
+      "description": "Bank account statement showing transactions and balances",
+      "classification_threshold": 0.75,
+      "extraction_threshold": 0.65,
+      "schema": {
+        "account_holder_name": {
+          "type": "string",
+          "required": true,
+          "description": "Full name of account holder"
+        },
+        "account_number_masked": {
+          "type": "string",
+          "required": true,
+          "description": "Masked account number (e.g., ****1234)",
+          "pattern": "^\\*+\\d{4}$"
+        },
+        "statement_start_date": {
+          "type": "string",
+          "required": true,
+          "description": "Statement period start date",
+          "format": "YYYY-MM-DD"
+        },
+        "statement_end_date": {
+          "type": "string",
+          "required": true,
+          "description": "Statement period end date",
+          "format": "YYYY-MM-DD"
+        },
+        "starting_balance": {
+          "type": "number",
+          "required": true,
+          "description": "Starting balance amount"
+        },
+        "ending_balance": {
+          "type": "number",
+          "required": true,
+          "description": "Ending balance amount"
+        },
+        "statement_period_text": {
+          "type": "string",
+          "required": false,
+          "description": "Human-readable statement period in format 'Month YYYY' (e.g., 'January 2025')"
+        }
+      }
+    },
+    "government_id": {
+      "label": "Government ID",
+      "description": "Driver's License or Passport",
+      "classification_threshold": 0.8,
+      "extraction_threshold": 0.7,
+      "schema": {
+        "full_name": {
+          "type": "string",
+          "required": true,
+          "description": "Full legal name"
+        },
+        "date_of_birth": {
+          "type": "string",
+          "required": true,
+          "description": "Date of birth",
+          "format": "YYYY-MM-DD"
+        },
+        "id_number": {
+          "type": "string",
+          "required": true,
+          "description": "ID or license number"
+        },
+        "address": {
+          "type": "string",
+          "required": false,
+          "description": "Full address"
+        },
+        "expiration_date": {
+          "type": "string",
+          "required": true,
+          "description": "ID expiration date",
+          "format": "YYYY-MM-DD"
+        }
+      }
+    },
+    "w9": {
+      "label": "W-9 Form",
+      "description": "IRS Form W-9 (Request for Taxpayer Identification Number)",
+      "classification_threshold": 0.75,
+      "extraction_threshold": 0.65,
+      "schema": {
+        "legal_name": {
+          "type": "string",
+          "required": true,
+          "description": "Legal business or individual name"
+        },
+        "ein_or_ssn": {
+          "type": "string",
+          "required": true,
+          "description": "Employer Identification Number or Social Security Number",
+          "pattern": "^\\d{2}-\\d{7}$|^\\d{3}-\\d{2}-\\d{4}$|^\\*+-\\d{4}$"
+        },
+        "business_address": {
+          "type": "string",
+          "required": true,
+          "description": "Business address"
+        },
+        "tax_classification": {
+          "type": "string",
+          "required": true,
+          "description": "Tax classification",
+          "enum": ["Individual/sole proprietor", "C Corporation", "S Corporation", "Partnership", "Trust/estate", "LLC", "Other"]
+        },
+        "signature_present": {
+          "type": "boolean",
+          "required": true,
+          "description": "Whether a signature is present on the form"
+        }
+      }
+    },
+    "certificate_of_insurance": {
+      "label": "Certificate of Insurance",
+      "description": "Certificate of Insurance (COI) document",
+      "classification_threshold": 0.75,
+      "extraction_threshold": 0.65,
+      "schema": {
+        "insured_name": {
+          "type": "string",
+          "required": true,
+          "description": "Name of insured entity"
+        },
+        "policy_number": {
+          "type": "string",
+          "required": true,
+          "description": "Insurance policy number"
+        },
+        "policy_effective_date": {
+          "type": "string",
+          "required": true,
+          "description": "Policy effective date",
+          "format": "YYYY-MM-DD"
+        },
+        "policy_expiration_date": {
+          "type": "string",
+          "required": true,
+          "description": "Policy expiration date",
+          "format": "YYYY-MM-DD"
+        },
+        "coverage_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "required": true,
+          "description": "List of coverage types (e.g., General Liability, Workers Comp)"
+        }
+      }
+    },
+    "articles_of_incorporation": {
+      "label": "Articles of Incorporation",
+      "description": "Certificate or Articles of Incorporation",
+      "classification_threshold": 0.75,
+      "extraction_threshold": 0.65,
+      "schema": {
+        "entity_legal_name": {
+          "type": "string",
+          "required": true,
+          "description": "Legal name of the entity"
+        },
+        "state": {
+          "type": "string",
+          "required": true,
+          "description": "State of incorporation"
+        },
+        "file_number": {
+          "type": "string",
+          "required": true,
+          "description": "State file number"
+        },
+        "filing_date": {
+          "type": "string",
+          "required": true,
+          "description": "Filing date",
+          "format": "YYYY-MM-DD"
+        }
+      }
+    },
+    "unknown": {
+      "label": "Unknown/Other",
+      "description": "Document type not recognized or not in the supported categories",
+      "classification_threshold": 0.5,
+      "extraction_threshold": 0.5,
+      "schema": {
+        "document_description": {
+          "type": "string",
+          "required": false,
+          "description": "Brief description of what this document appears to be"
+        },
+        "detected_entities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "required": false,
+          "description": "Key entities or information detected in the document (names, dates, amounts, etc.)"
+        }
+      }
+    }
+  },
+  "learning": {
+    "few_shot_retrieval_count": 3,
+    "min_corrections_for_rule": 3,
+    "similarity_threshold": 0.3
+  },
+  "costs": {
+    "gpt-4o-2024-08-06": {
+      "input_per_1k_tokens": 0.0025,
+      "output_per_1k_tokens": 0.01
+    },
+    "tesseract": {
+      "cost_per_page": 0.0
+    }
+  }
+}
