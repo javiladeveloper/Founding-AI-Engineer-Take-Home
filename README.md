@@ -285,6 +285,131 @@ Edit `backend/app/config.json` to adjust:
 - **Active Learning**: Intelligent sampling for human review
 - **API Rate Limiting**: Cost controls and quota management
 
+## 🚀 Production Deployment Strategy
+
+### Phase 2: Production-Ready Architecture
+
+#### Infrastructure
+- **Cloud Platform**: AWS/GCP with auto-scaling EC2/Compute Engine instances
+- **Container Orchestration**: Kubernetes for service management and horizontal scaling
+- **Database**:
+  - PostgreSQL (RDS/Cloud SQL) for documents and metadata (replace SQLite)
+  - Redis for caching OCR results and session management
+  - S3/GCS for raw document storage with lifecycle policies
+- **Vector DB**: Managed Pinecone or Weaviate for production-scale similarity search
+- **Queue**: SQS/Cloud Tasks for async document processing with dead letter queues
+- **CDN**: CloudFront/Cloud CDN for static assets and PDF delivery
+
+#### Reliability & Performance
+- **API Gateway**: Kong/AWS API Gateway for rate limiting, auth, monitoring
+- **Circuit Breakers**: Prevent cascade failures on OpenAI API timeouts
+- **Retries**: Exponential backoff with jitter for transient failures
+- **Caching Strategy**:
+  - Redis cache for OCR results (24h TTL) to avoid reprocessing
+  - LLM response caching for identical documents
+- **Async Processing**: Celery/Cloud Tasks workers for document pipeline
+- **Load Balancing**: Multiple API instances behind ALB with health checks
+- **Auto-scaling**: CPU/memory-based scaling (2-20 instances)
+
+#### Security & Compliance
+- **Authentication**: JWT tokens with OAuth2 + RBAC for different user roles
+- **PII Protection**:
+  - Field-level encryption at rest (AES-256)
+  - TLS 1.3 for data in transit
+  - Automatic PII masking in logs (e.g., ****1234 for SSN/account numbers)
+- **Audit Logging**: All actions logged to immutable append-only store (S3 with versioning)
+- **API Key Rotation**: Automated secret rotation via AWS Secrets Manager
+- **Network Security**: VPC isolation, security groups, private subnets for backend
+- **Compliance**: SOC 2 Type II, GDPR data handling, right to deletion
+
+#### Monitoring & Observability
+- **APM**: Datadog/New Relic for performance monitoring and bottleneck detection
+- **Logging**: Centralized logging with ELK stack or CloudWatch Logs Insights
+- **Alerting**: PagerDuty integration for P0/P1 incidents
+  - Latency P95 > 15s
+  - Error rate > 5%
+  - Queue depth > 1000 documents
+- **Metrics Dashboard**: Prometheus + Grafana for real-time system health
+- **Tracing**: OpenTelemetry for distributed tracing across services
+- **SLA Targets**: 99.9% uptime, P95 latency < 10s, error rate < 1%
+
+#### Cost Optimization
+- **Model Selection Strategy**:
+  - GPT-4o-mini for classification ($0.15/1M tokens vs $2.50/1M for GPT-4o)
+  - GPT-4o only for complex extraction when needed
+  - Estimated savings: 60-70% on LLM costs
+- **Batch Processing**: Group similar documents for efficient processing
+- **Caching Strategy**:
+  - Cache OCR results → Save 100% of OCR cost on reprocesses
+  - Cache similar extractions → Reduce LLM calls by 30-40%
+- **Reserved Capacity**: AWS Savings Plans or GCP Committed Use Discounts
+- **OCR Optimization**: Tesseract for simple docs, cloud OCR only when needed
+- **Estimated Production Cost**: $0.002-0.005 per document at scale (vs $0.01 in MVP)
+
+#### Deployment Pipeline
+```bash
+# CI/CD with GitHub Actions
+
+1. Developer pushes to feature branch
+   → Run linters (ruff, eslint)
+   → Run unit tests (pytest, jest)
+
+2. Create PR to main
+   → Run integration tests
+   → Security scan (Snyk, Trivy)
+   → Code review required
+
+3. Merge to main
+   → Build Docker images (backend, frontend)
+   → Tag with git SHA
+   → Push to container registry (ECR/GCR)
+
+4. Deploy to Staging
+   → Helm chart deployment to staging namespace
+   → Run E2E tests (Playwright)
+   → Load testing (k6)
+   → Smoke tests
+
+5. Manual Approval Gate
+   → Product/Engineering review
+   → Check metrics in staging
+
+6. Deploy to Production
+   → Blue-green deployment
+   → Canary release (10% → 50% → 100%)
+   → Automatic rollback on error rate spike
+   → Health checks + smoke tests
+   → Monitor for 15 minutes
+
+7. Post-Deployment
+   → Update documentation
+   → Notify team via Slack
+   → Monitor dashboards for anomalies
+```
+
+#### Disaster Recovery
+- **Backup Strategy**:
+  - Database: Automated daily snapshots with 30-day retention
+  - Documents: S3 versioning + cross-region replication
+  - ChromaDB: Daily exports to S3
+- **RTO**: 4 hours (Recovery Time Objective)
+- **RPO**: 1 hour (Recovery Point Objective)
+- **Runbooks**: Documented procedures for common incidents
+
+#### Scaling Benchmarks
+
+| Metric | MVP (Current) | Phase 2 (Target) | Scale (10x) |
+|--------|---------------|------------------|-------------|
+| **Documents/day** | 10-50 | 1,000-5,000 | 50,000+ |
+| **Concurrent Users** | 1 | 10-50 | 500+ |
+| **P95 Latency** | ~11s | <5s | <8s |
+| **Cost/Document** | $0.01 | $0.002-0.005 | $0.001-0.002 |
+| **Uptime SLA** | Best effort | 99.9% | 99.95% |
+| **Storage** | Local disk | 100GB-1TB | 10TB+ |
+
+### Quick Start for Local Development
+See [Quick Start](#-quick-start) section above for installation and running instructions.
+
 ## Project Structure
 
 ```
